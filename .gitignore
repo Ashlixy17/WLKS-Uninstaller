@@ -1,0 +1,14 @@
+# Build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Runtime data (auto-created by the tool)
+backup/
+logs/
+
+# OS
+Thumbs.db
+Desktop.ini
