@@ -23,6 +23,7 @@ namespace WLKSUninstaller
             Size = new Size(960, 540);
             StartPosition = FormStartPosition.CenterParent;
             ShowInTaskbar = false;  // 归属主窗体的附属窗体，不占任务栏
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); // 与主窗体一致的 EXE 嵌入图标
 
             // —— 只读列表初始设置 ——
             lv.Dock = DockStyle.Fill;
