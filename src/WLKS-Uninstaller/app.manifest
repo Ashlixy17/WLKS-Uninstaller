@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  应用清单（ADR-001 D3 权限模型）
+  - requestedExecutionLevel="requireAdministrator"：程序启动即弹出一次 UAC 提权，
+    此后检测、删除、备份全程以管理员权限运行，无需双进程 JSON 交接（D3 决策变更记录）。
+  - compatibility supportedOS：声明兼容 Windows 10/11（含 DPI 感知默认行为）。
+-->
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <assemblyIdentity version="1.0.0.0" name="WLKS-Uninstaller.app" />
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
+    <security>
+      <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+        <!-- 启动即提权（D3）：删除 HKLM 注册表与 C:\Windows\SysWOW64 文件必须管理员权限 -->
+        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <!-- Windows 10 / Windows 11（同一标识，启用现代兼容行为） -->
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
+    </application>
+  </compatibility>
+</assembly>

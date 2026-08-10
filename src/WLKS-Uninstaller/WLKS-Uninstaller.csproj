@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  WLKS-Uninstaller 项目文件（ADR-001 D1/D2/D3）
+  - 目标框架：.NET Framework 4.8（Windows 11 内置运行时，零依赖，解压即用）
+  - 输出类型：WinExe（无控制台窗口的 Windows 窗体应用）
+  - 应用清单：app.manifest（声明 requireAdministrator，启动即弹一次 UAC 提权）
+  - 构建工具：本机 .NET Framework 自带 MSBuild\csc，无需安装任何 SDK
+-->
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{5820E1A7-9C4B-4F2E-8A6D-3B7C8D9E0F1A}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>WLKSUninstaller</RootNamespace>
+    <AssemblyName>WLKS-Uninstaller</AssemblyName>
+    <TargetFrameworkVersion>v4.8.1</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+  <!-- Release 配置：构建产物输出到仓库根目录 dist\（部署形态为单 EXE + 运行时旁挂 backup\、logs\，见 ADR D2） -->
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>..\..\dist\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <!-- Debug 配置：常规本地调试输出 -->
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 系统内置程序集引用（net48 内置于 Windows 11） -->
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <!-- Microsoft.VisualBasic：提供 FileSystem 回收站 API（D6.1 文件移入回收站） -->
+    <Reference Include="Microsoft.VisualBasic" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="MainForm.cs" />
+    <Compile Include="ResultsForm.cs" />
+    <Compile Include="DetectEngine.cs" />
+    <Compile Include="DeleteEngine.cs" />
+    <Compile Include="ResidualSpec.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="app.manifest" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
