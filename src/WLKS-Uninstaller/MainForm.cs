@@ -16,6 +16,11 @@ namespace WLKSUninstaller
     /// </summary>
     public sealed class MainForm : Form
     {
+        // —— 控件固定尺寸常量（UI 布局的唯一事实来源）——
+        const int BtnWidth = 110;   // 按钮宽
+        const int BtnHeight = 36;   // 按钮高
+        const int BtnGap = 20;      // 两按钮之间距
+
         // —— UI 控件 ——
         readonly Button btnDetect = new Button();
         readonly Button btnDelete = new Button();
@@ -34,26 +39,32 @@ namespace WLKSUninstaller
         public MainForm()
         {
             // —— 窗体基础（Win11 中文字体；固定尺寸，极简形态）——
-            Text = "万维考试系统残留清理工具";
-            Size = new Size(520, 190);
-            FormBorderStyle = FormBorderStyle.FixedSingle;
+            Text = "万维考试系统删除工具";
+            Size = new Size(440, 192);
+            FormBorderStyle = FormBorderStyle.FixedSingle; // 固定大小，无调整边框，用户不可改动窗口尺寸
             MaximizeBox = false;
             Font = new Font("Microsoft YaHei UI", 9F);
 
+            // 客户区变化时重排（FixedSingle 下用户无法改大小，此事件仅在首帧布局时触发一次）
+            ClientSizeChanged += (s, e) => LayoutControls();
+
             // —— “检测”按钮：启动后台检测 ——
             btnDetect.Text = "检测";
-            btnDetect.SetBounds(16, 16, 110, 36);
+            btnDetect.SetBounds(0, 0, BtnWidth, BtnHeight); // 位置由 LayoutControls() 统一计算
             btnDetect.Click += BtnDetect_Click;
 
             // —— “删除”按钮：初始置灰（ADR D4：未检测或零命中时不可点，杜绝盲删）——
             btnDelete.Text = "删除";
-            btnDelete.SetBounds(140, 16, 110, 36);
+            btnDelete.SetBounds(0, 0, BtnWidth, BtnHeight);
             btnDelete.Enabled = false;
             btnDelete.Click += BtnDelete_Click;
 
-            // —— 提示文案 ——
-            lblHint.Text = "提示：检测结果仅供审阅；文件将移入回收站（可恢复），注册表删除前自动备份到 backup\\ 目录。";
-            lblHint.SetBounds(16, 66, 488, 40);
+            // —— 提示文案：三行，每句一行 ——
+            lblHint.Text = "检测：扫描万维考试系统的文件与注册表残留，结果仅供审阅\r\n" +
+                           "删除：文件移入回收站（可恢复），注册表删除前自动备份\r\n" +
+                           "备份与日志存放在程序同目录的 backup\\ 与 logs\\ 文件夹";
+            lblHint.AutoSize = false;
+            lblHint.TextAlign = ContentAlignment.MiddleCenter;
             lblHint.ForeColor = Color.DimGray;
 
             // —— 状态栏：进度条 + 文案 ——
@@ -82,6 +93,39 @@ namespace WLKSUninstaller
 
             // 任务进行中禁止关窗（避免删除/检测中途被关闭导致状态不清）
             FormClosing += MainForm_FormClosing;
+
+            LayoutControls(); // 首次布局（按钮置于窗口正中、三行提示紧随其下）
+        }
+
+        /// <summary>
+        /// UI 布局（默认窗口尺寸下仅执行一次；FixedSingle 固定窗口，用户无法改大小）：
+        /// 内容块「按钮 + 三行提示」整体垂直居中、水平居中，上小边距布局紧凑：
+        /// ┌─ 上边距 12 ─┐
+        /// │ 按钮（水平：两按钮合并矩形的中心与窗口水平中心重合）│
+        /// ├─ 间距 14 ──┤
+        /// │ 三行提示（水平居中）│
+        /// └─ 下边距 12 ─┘
+        /// 所有坐标均由 ClientSize 推算，窗口尺寸未来调整时布局仍自动居中。
+        /// </summary>
+        void LayoutControls()
+        {
+            const int TopMargin = 12;   // 内容块上边距
+            const int BlockGap = 14;    // 按钮与提示间距
+            const int HintHeight = 60;  // 三行提示总高（3 行 × 20px）
+            int w = ClientSize.Width;
+
+            // —— 两按钮并排：总宽 = BtnWidth*2 + BtnGap，水平居中 ⇒ 左按钮起点 ——
+            int xLeft = (w - (BtnWidth * 2 + BtnGap)) / 2;
+            // —— 垂直：内容块整体居中 ⇒ 内容块上沿 ——
+            int blockTop = (ClientSize.Height - statusStrip.Height - (TopMargin + BtnHeight + BlockGap + HintHeight + TopMargin)) / 2;
+            int y = blockTop + TopMargin;
+
+            btnDetect.SetBounds(xLeft, y, BtnWidth, BtnHeight);
+            btnDelete.SetBounds(xLeft + BtnWidth + BtnGap, y, BtnWidth, BtnHeight);
+
+            // —— 三行提示：按钮下方 BlockGap，宽度自适应客户区（左右各留 20px 边距），水平居中 ——
+            int hintW = w - 40;
+            lblHint.SetBounds((w - hintW) / 2, blockTop + TopMargin + BtnHeight + BlockGap, hintW, HintHeight);
         }
 
         // ==================== 检测 ====================
