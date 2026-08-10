@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -24,6 +25,8 @@ namespace WLKSUninstaller
         // —— UI 控件 ——
         readonly Button btnDetect = new Button();
         readonly Button btnDelete = new Button();
+        readonly Label lblStarText = new Label();
+        readonly LinkLabel lnkGitHub = new LinkLabel();
         readonly Label lblHint = new Label();
         readonly StatusStrip statusStrip = new StatusStrip();
         readonly ToolStripStatusLabel lblStatus = new ToolStripStatusLabel();
@@ -40,10 +43,12 @@ namespace WLKSUninstaller
         {
             // —— 窗体基础（Win11 中文字体；固定尺寸，极简形态）——
             Text = "万维考试系统删除工具";
-            Size = new Size(440, 192);
+            Size = new Size(440, 248);
             FormBorderStyle = FormBorderStyle.FixedSingle; // 固定大小，无调整边框，用户不可改动窗口尺寸
             MaximizeBox = false;
             Font = new Font("Microsoft YaHei UI", 9F);
+            // —— 窗体/任务栏图标：取自 EXE 嵌入图标（csproj ApplicationIcon），单一来源 ——
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 
             // 客户区变化时重排（FixedSingle 下用户无法改大小，此事件仅在首帧布局时触发一次）
             ClientSizeChanged += (s, e) => LayoutControls();
@@ -67,6 +72,18 @@ namespace WLKSUninstaller
             lblHint.TextAlign = ContentAlignment.MiddleCenter;
             lblHint.ForeColor = Color.DimGray;
 
+            // —— Star 提示（第一行文本）：按钮上方，黑色 ——
+            lblStarText.Text = "如果您觉得有用就帮我点个Star吧(*・ω・)ノシ";
+            lblStarText.AutoSize = false;
+            lblStarText.TextAlign = ContentAlignment.MiddleCenter;
+            lblStarText.ForeColor = Color.Black;
+
+            // —— GitHub 链接（第二行）：蓝色下划线，点击跳转 ——
+            lnkGitHub.Text = "https://github.com/Ashlixy17/WLKS-Uninstaller";
+            lnkGitHub.AutoSize = false;
+            lnkGitHub.TextAlign = ContentAlignment.MiddleCenter;
+            lnkGitHub.LinkClicked += LnkGitHub_LinkClicked;
+
             // —— 状态栏：进度条 + 文案 ——
             pBar.Style = ProgressBarStyle.Marquee; // 不定进度（检测耗时不固定）
             pBar.Visible = false;
@@ -77,6 +94,8 @@ namespace WLKSUninstaller
 
             Controls.Add(btnDetect);
             Controls.Add(btnDelete);
+            Controls.Add(lblStarText);
+            Controls.Add(lnkGitHub);
             Controls.Add(lblHint);
             Controls.Add(statusStrip);
 
@@ -99,8 +118,12 @@ namespace WLKSUninstaller
 
         /// <summary>
         /// UI 布局（默认窗口尺寸下仅执行一次；FixedSingle 固定窗口，用户无法改大小）：
-        /// 内容块「按钮 + 三行提示」整体垂直居中、水平居中，上小边距布局紧凑：
+        /// 内容块「Star 提示 + 链接 + 按钮 + 三行提示」整体垂直居中、水平居中，上小边距布局紧凑：
         /// ┌─ 上边距 12 ─┐
+        /// │ Star 提示（第一行文本）│
+        /// ├─ 间距 4 ───┤
+        /// │ GitHub 链接（第二行）│
+        /// ├─ 间距 14 ──┤
         /// │ 按钮（水平：两按钮合并矩形的中心与窗口水平中心重合）│
         /// ├─ 间距 14 ──┤
         /// │ 三行提示（水平居中）│
@@ -110,22 +133,38 @@ namespace WLKSUninstaller
         void LayoutControls()
         {
             const int TopMargin = 12;   // 内容块上边距
-            const int BlockGap = 14;    // 按钮与提示间距
+            const int StarLineHeight = 20; // Star 提示行高
+            const int StarGap = 4;      // Star 提示与链接间距
+            const int BlockGap = 14;    // 链接/按钮、按钮与提示间距
             const int HintHeight = 60;  // 三行提示总高（3 行 × 20px）
             int w = ClientSize.Width;
 
             // —— 两按钮并排：总宽 = BtnWidth*2 + BtnGap，水平居中 ⇒ 左按钮起点 ——
             int xLeft = (w - (BtnWidth * 2 + BtnGap)) / 2;
             // —— 垂直：内容块整体居中 ⇒ 内容块上沿 ——
-            int blockTop = (ClientSize.Height - statusStrip.Height - (TopMargin + BtnHeight + BlockGap + HintHeight + TopMargin)) / 2;
+            int blockTop = (ClientSize.Height - statusStrip.Height -
+                (TopMargin + StarLineHeight + StarGap + StarLineHeight + BlockGap +
+                 BtnHeight + BlockGap + HintHeight + TopMargin)) / 2;
             int y = blockTop + TopMargin;
 
+            int lineW = w - 40;
+            int lineX = (w - lineW) / 2;
+            lblStarText.SetBounds(lineX, y, lineW, StarLineHeight);
+            lnkGitHub.SetBounds(lineX, y + StarLineHeight + StarGap, lineW, StarLineHeight);
+
+            y += StarLineHeight + StarGap + StarLineHeight + BlockGap;
             btnDetect.SetBounds(xLeft, y, BtnWidth, BtnHeight);
             btnDelete.SetBounds(xLeft + BtnWidth + BtnGap, y, BtnWidth, BtnHeight);
 
             // —— 三行提示：按钮下方 BlockGap，宽度自适应客户区（左右各留 20px 边距），水平居中 ——
             int hintW = w - 40;
-            lblHint.SetBounds((w - hintW) / 2, blockTop + TopMargin + BtnHeight + BlockGap, hintW, HintHeight);
+            lblHint.SetBounds((w - hintW) / 2, y + BtnHeight + BlockGap, hintW, HintHeight);
+        }
+
+        /// <summary>点击 GitHub 链接：调用系统默认浏览器打开项目主页</summary>
+        void LnkGitHub_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            Process.Start(new ProcessStartInfo(lnkGitHub.Text) { UseShellExecute = true });
         }
 
         // ==================== 检测 ====================
