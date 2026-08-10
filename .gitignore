@@ -10,6 +10,12 @@ dist/
 backup/
 logs/
 
+# Backup / report / log files (any location)
+*.reg
+*.log
+*.bak
+*~
+
 # OS
 Thumbs.db
 Desktop.ini
