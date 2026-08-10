@@ -21,6 +21,7 @@ namespace WLKSUninstaller
         /// <summary>
         /// 执行完整检测。
         /// report(text, foundCount)：检测过程中的状态回显与「已找到 N 项」计数（进度条 + 状态栏共用）。
+        /// 检测完成后将结果落盘 logs\检测-时间戳.json（ADR D5 阶段3：审计用途，供删除后对账）。
         /// </summary>
         public static List<HitItem> Detect(Action<string, int> report)
         {
@@ -31,7 +32,44 @@ namespace WLKSUninstaller
             catch (Exception ex) { report("快捷方式检测阶段出错：" + ex.Message, hits.Count); }
             try { DetectRegistry(hits, report); }
             catch (Exception ex) { report("注册表检测阶段出错：" + ex.Message, hits.Count); }
+
+            // 检测结果落盘（零命中也写入，保留完整的审计轨迹）
+            try
+            {
+                string logsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs");
+                LogUtil.EnsureDir(logsDir);
+                WriteDetectLog(logsDir, hits);
+            }
+            catch { /* 日志写入失败不影响检测结果展示 */ }
             return hits;
+        }
+
+        /// <summary>
+        /// 检测日志落盘（logs\检测-时间戳.json，ADR D5）：
+        /// 每条含 类别/动作类型/目标/值名/说明；手写 JSON 序列化（LogUtil.Esc），保持零依赖。
+        /// </summary>
+        static void WriteDetectLog(string logsDir, List<HitItem> hits)
+        {
+            var sb = new StringBuilder(256);
+            sb.Append("{\"detectedAt\":\"").Append(LogUtil.Esc(LogUtil.Timestamp()))
+              .Append("\",\"count\":").Append(hits.Count).Append(",\"items\":[");
+            bool first = true;
+            foreach (HitItem h in hits)
+            {
+                if (!first) sb.Append(',');
+                first = false;
+                string values = "";
+                if (h.OnlyValues.Count > 0) values = string.Join("|", h.OnlyValues.ToArray());
+                sb.Append("{\"category\":\"").Append(LogUtil.Esc(h.Category))
+                  .Append("\",\"kind\":\"").Append(LogUtil.Esc(h.Kind))
+                  .Append("\",\"target\":\"").Append(LogUtil.Esc(h.Target))
+                  .Append("\",\"valueName\":\"").Append(LogUtil.Esc(h.ValueName))
+                  .Append("\",\"onlyValues\":\"").Append(LogUtil.Esc(values))
+                  .Append("\",\"note\":\"").Append(LogUtil.Esc(h.Note))
+                  .Append("\"}");
+            }
+            sb.Append("]}");
+            LogUtil.WriteFile(Path.Combine(logsDir, "检测-" + LogUtil.Timestamp() + ".json"), sb.ToString());
         }
 
         // ==================== 阶段1：静态文件/目录 ====================
