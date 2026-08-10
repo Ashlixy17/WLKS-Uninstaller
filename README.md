@@ -1,3 +1,7 @@
+<p align="center">
+    <img src="logo.png" alt="WLKS-Uninstaller" width="200">
+</p>
+
 <h1 align="center">WLKS-Uninstaller</h1>
 
 <div align="center">
